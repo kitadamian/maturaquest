@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="pl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MaturaQuest – Akademia Egzaminacyjna CKE</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 4s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-6px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tone.js for procedural background music & sound effects (no external audio URLs) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.1);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.5);
+            border-radius: 9999px;
+        }
+        .game-btn {
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .game-btn:active {
+            transform: scale(0.97);
+        }
+        .glass-card {
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-40 glass-card bg-white/80 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+            <!-- Brand -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30 animate-float">
+                    <i class="fa-solid fa-graduation-cap text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-indigo-600 to-purple-500 dark:from-indigo-400 dark:to-purple-400 bg-clip-text text-transparent">
+                        MaturaQuest
+                    </h1>
+                    <p class="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium hidden sm:block">
+                        Akademia Egzaminacyjna • Wytyczne CKE
+                    </p>
+                </div>
+            </div>
+
+            <!-- Controls (Audio, Dark Mode) -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <!-- Background Music Toggle -->
+                <button id="toggleMusicBtn" title="Muzyka w tle"
+                    class="game-btn flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/40 text-slate-700 dark:text-slate-200">
+                    <i id="musicIcon" class="fa-solid fa-music text-slate-400"></i>
+                    <span class="hidden md:inline" id="musicLabel">Muzyka: OFF</span>
+                </button>
+                <!-- Sound Effects Toggle -->
+                <button id="toggleSfxBtn" title="Efekty dźwiękowe"
+                    class="game-btn flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/40 text-slate-700 dark:text-slate-200">
+                    <i id="sfxIcon" class="fa-solid fa-volume-high text-emerald-500"></i>
+                    <span class="hidden md:inline" id="sfxLabel">SFX: ON</span>
+                </button>
+                <!-- Dark Mode Toggle -->
+                <button id="toggleThemeBtn" title="Zmień motyw"
+                    class="game-btn w-10 h-10 rounded-xl flex items-center justify-center border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-amber-100 dark:hover:bg-indigo-900/40 text-slate-700 dark:text-amber-400">
+                    <i id="themeIcon" class="fa-solid fa-sun"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- Navigation Tabs -->
+        <nav class="flex flex-wrap gap-2 mb-6 bg-slate-200/70 dark:bg-slate-900/80 p-1.5 rounded-2xl border border-slate-300/50 dark:border-slate-800">
+            <button data-tab="game" class="tab-btn flex-1 min-w-[120px] py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition bg-indigo-600 text-white shadow-md">
+                <i class="fa-solid fa-gamepad"></i> <span>Gra Maturalna</span>
+            </button>
+            <button data-tab="resources" class="tab-btn flex-1 min-w-[120px] py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition text-slate-700 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800">
+                <i class="fa-solid fa-book-open"></i> <span>Oficjalne Źródła</span>
+            </button>
+            <button data-tab="community" class="tab-btn flex-1 min-w-[120px] py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition text-slate-700 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800">
+                <i class="fa-solid fa-users"></i> <span>Grupy i Fora</span>
+            </button>
+            <button data-tab="trivia" class="tab-btn flex-1 min-w-[120px] py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition text-slate-700 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800">
+                <i class="fa-solid fa-lightbulb"></i> <span>Ciekawostki</span>
+            </button>
+            <button data-tab="info" class="tab-btn flex-1 min-w-[120px] py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition text-slate-700 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800">
+                <i class="fa-solid fa-circle-info"></i> <span>Wytyczne i Autor</span>
+            </button>
+        </nav>
+
+        <!-- TAB 1: GAME -->
+        <section id="tab-game" class="tab-content space-y-6">
+            <!-- Player Stats Bar -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                        <i class="fa-solid fa-trophy text-lg"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Poziom</p>
+                        <p id="statLevel" class="text-xl font-extrabold">1</p>
+                    </div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                        <i class="fa-solid fa-star text-lg"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Punkty XP</p>
+                        <p id="statXp" class="text-xl font-extrabold">0</p>
+                    </div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                        <i class="fa-solid fa-fire text-lg"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Seria (Streak)</p>
+                        <p id="statStreak" class="text-xl font-extrabold">0</p>
+                    </div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                        <i class="fa-solid fa-heart text-lg"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Życia</p>
+                        <p id="statLives" class="text-xl font-extrabold text-rose-500">❤️❤️❤️</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Category Selector -->
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
+                <span class="text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2">
+                    <i class="fa-solid fa-filter text-indigo-500"></i> Przedmiot / Kategoria:
+                </span>
+                <div class="flex flex-wrap gap-2" id="categoryFilters">
+                    <button data-cat="all" class="cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow">Wszystkie</button>
+                    <button data-cat="polski" class="cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/40">Język polski</button>
+                    <button data-cat="matematyka" class="cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/40">Matematyka</button>
+                    <button data-cat="angielski" class="cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/40">Język angielski</button>
+                    <button data-cat="nauka" class="cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/40">Nauka i Egzamin</button>
+                </div>
+            </div>
+
+            <!-- Question Card -->
+            <div id="quizCard" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xl relative overflow-hidden">
+                <!-- Progress Bar -->
+                <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full mb-6 overflow-hidden">
+                    <div id="xpProgressBar" class="h-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-500" style="width: 0%"></div>
+                </div>
+
+                <!-- Badge & Meta -->
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <span id="qCategory" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300">
+                        Ładowanie...
+                    </span>
+                    <span id="qDifficulty" class="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                        Poziom podstawowy CKE
+                    </span>
+                </div>
+
+                <!-- Question Text -->
+                <h2 id="qText" class="text-lg sm:text-2xl font-bold leading-snug mb-6 text-slate-900 dark:text-white">
+                    Naciśnij przycisk poniżej lub wybierz odpowiedź, aby rozpocząć egzaminacyjną przygodę!
+                </h2>
+
+                <!-- Options Container -->
+                <div id="qOptions" class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 mb-6">
+                    <!-- Dynamic buttons -->
+                </div>
+
+                <!-- Explanation Message Box (replaces alert()) -->
+                <div id="feedbackBox" class="hidden rounded-2xl p-4 sm:p-5 border mb-4 transition-all">
+                    <div class="flex items-start gap-3">
+                        <div id="feedbackIcon" class="text-2xl mt-0.5"></div>
+                        <div class="flex-1">
+                            <h3 id="feedbackTitle" class="font-extrabold text-base mb-1"></h3>
+                            <p id="feedbackText" class="text-sm leading-relaxed"></p>
+                            <p id="feedbackSource" class="text-xs mt-2 font-medium opacity-80"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+                    <button id="restartBtn" class="game-btn px-4 py-2.5 rounded-xl text-sm font-bold border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                        <i class="fa-solid fa-rotate-right mr-1.5"></i> Nowa gra
+                    </button>
+                    <button id="nextQuestionBtn" class="hidden game-btn px-6 py-3 rounded-xl text-sm font-extrabold bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-lg shadow-indigo-500/30">
+                        Następne pytanie <i class="fa-solid fa-arrow-right ml-1.5"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: OFFICIAL RESOURCES -->
+        <section id="tab-resources" class="tab-content hidden space-y-6">
+            <div class="bg-gradient-to-r from-indigo-600 to-purple-700 rounded-3xl p-6 sm:p-8 text-white shadow-lg">
+                <h2 class="text-2xl sm:text-3xl font-extrabold mb-2">Oficjalne i zweryfikowane materiały</h2>
+                <p class="text-indigo-100 max-w-3xl text-sm sm:text-base">
+                    Zestawienie darmowych publikacji ministerstw, komisji egzaminacyjnych, fundacji edukacyjnych i instytucji naukowych. Wszystko zgodne z aktualnymi wytycznymi dla egzaminu maturalnego.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="resourcesGrid">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+
+        <!-- TAB 3: COMMUNITY & STUDY GROUPS -->
+        <section id="tab-community" class="tab-content hidden space-y-6">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm">
+                <h2 class="text-2xl font-extrabold mb-2">Wyszukiwarka grup, forów i społeczności</h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">
+                    Znajdź aktywne miejsca do wspólnej nauki, dyskusji o lekturach, matematyce oraz językach obcych.
+                </p>
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <div class="relative flex-1">
+                        <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input id="communitySearch" type="text" placeholder="Szukaj np. matematyka, angielski, Discord, forum..."
+                            class="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <select id="communityType" class="px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="all">Wszystkie typy</option>
+                        <option value="matura">Maturalne</option>
+                        <option value="nauka">Naukowe</option>
+                        <option value="jezyki">Językowe</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="communityGrid">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+
+        <!-- TAB 4: TRIVIA -->
+        <section id="tab-trivia" class="tab-content hidden space-y-6">
+            <div class="bg-gradient-to-r from-emerald-600 to-teal-600 rounded-3xl p-6 sm:p-8 text-white shadow-lg">
+                <h2 class="text-2xl sm:text-3xl font-extrabold mb-2">Ciekawostki naukowe, maturalne i językowe</h2>
+                <p class="text-emerald-100 text-sm sm:text-base">
+                    Krótkie dawki wiedzy, które ułatwiają zapamiętywanie i świetnie sprawdzają się jako konteksty w wypracowaniu maturalnym!
+                </p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="triviaGrid">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+
+        <!-- TAB 5: INFO & AUTHOR -->
+        <section id="tab-info" class="tab-content hidden space-y-6">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-sm space-y-4">
+                <h2 class="text-2xl font-extrabold flex items-center gap-2">
+                    <i class="fa-solid fa-scale-balanced text-indigo-500"></i> Wytyczne CKE i przejrzystość danych
+                </h2>
+                <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Gra została stworzona w oparciu o oficjalne informacje publikowane przez <strong>Centralną Komisję Egzaminacyjną (CKE)</strong> oraz <strong>Ministerstwo Edukacji Narodowej (MEN)</strong>.
+                </p>
+                <div class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-2xl p-4 text-sm text-amber-800 dark:text-amber-300">
+                    <strong>Ważna uwaga o aktualności danych (nie zmyślamy!):</strong> Szczegółowe harmonogramy egzaminów, zmiany w liście lektur obowiązkowych czy ewentualne modyfikacje w podstawach programowych na kolejne lata (np. po 2026 r.) mogą podlegać rozporządzeniom MEN i komunikatom dyrektora CKE. Jeśli jakichś konkretnych zmian na przyszłe lata jeszcze nie ogłoszono, nie podajemy ich w grze – zawsze weryfikuj aktualne komunikaty bezpośrednio na stronie <a href="https://cke.gov.pl" target="_blank" class="underline font-bold">cke.gov.pl</a>.
+                </div>
+                <ul class="list-disc list-inside text-sm sm:text-base text-slate-600 dark:text-slate-300 space-y-1.5 pt-2">
+                    <li>Egzamin obowiązkowy obejmuje: język polski (pisemny i ustny), matematykę (pisemny) oraz język obcy nowożytny (pisemny i ustny).</li>
+                    <li>Próg zdawalności części obowiązkowych wynosi co do zasady <strong>30%</strong> możliwych do uzyskania punktów.</li>
+                    <li>Dodatkowo należy przystąpić do co najmniej jednego egzaminu z przedmiotu dodatkowego na poziomie rozszerzonym.</li>
+                </ul>
+            </div>
+
+            <!-- Author Card -->
+            <div class="bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-3xl p-6 sm:p-8 shadow-xl flex flex-col sm:flex-row items-center gap-6">
+                <div class="w-20 h-20 rounded-2xl bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-3xl font-extrabold shadow-lg shrink-0">
+                    DK
+                </div>
+                <div class="text-center sm:text-left flex-1">
+                    <p class="text-xs uppercase tracking-widest text-indigo-300 font-bold mb-1">Autor projektu</p>
+                    <h3 class="text-2xl font-extrabold mb-2">Damian Kita</h3>
+                    <p class="text-sm text-slate-300 mb-4">
+                        Twórca aplikacji edukacyjnej i gry przeglądarkowej MaturaQuest. Kliknij poniżej, aby przejść do wszystkich profili i materiałów autora.
+                    </p>
+                    <a href="https://linktr.ee/kitadamian" target="_blank" rel="noopener noreferrer"
+                        class="game-btn inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-sm shadow-lg shadow-indigo-500/30">
+                        <i class="fa-solid fa-link"></i> linktr.ee/kitadamian
+                    </a>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-auto border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-5 px-4 text-center text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+        <p>
+            © 2026 <strong>MaturaQuest</strong> • Autor: <a href="https://linktr.ee/kitadamian" target="_blank" rel="noopener noreferrer" class="text-indigo-600 dark:text-indigo-400 font-semibold hover:underline">Damian Kita</a> •
+            Projekt edukacyjno-rozrywkowy oparty na oficjalnych źródłach CKE/MEN.
+        </p>
+    </footer>
+
+    <!-- Application Script -->
+    <script>
+        /* =========================================================
+           1. DATA: QUESTIONS, OFFICIAL RESOURCES, COMMUNITY, TRIVIA
+           ========================================================= */
+        const questionsDB = [
+            {
+                cat: 'polski',
+                catLabel: 'Język polski',
+                difficulty: 'Poziom podstawowy CKE',
+                text: 'Który utwór jest lekturą obowiązkową na egzaminie maturalnym z języka polskiego (Formuła 2023) i ukazuje losy młodego bohatera w czasie powstania warszawskiego lub okupacji?',
+                options: ['„Zdążyć przed Panem Bogiem” Hanny Krall', '„Lalka” Bolesława Prusa', '„Wesele” Stanisława Wyspiańskiego', '„Pan Tadeusz” Adama Mickiewicza'],
+                correct: 0,
+                explanation: '„Zdążyć przed Panem Bogiem” Hanny Krall to reportaż dotyczący powstania w getcie warszawskim (opowieść Marka Edelmana), znajdujący się w kanonie lektur. Pozostałe utwory dotyczą innych epok historycznych.',
+                source: 'Źródło: Podstawa programowa / Wytyczne CKE'
+            },
+            {
+                cat: 'matematyka',
+                catLabel: 'Matematyka',
+                difficulty: 'Poziom podstawowy CKE',
+                text: 'Jaka jest wartość wyrażenia log₂(8) + log₂(4)?',
+                options: ['4', '5', '6', '12'],
+                correct: 1,
+                explanation: 'log₂(8) = 3 (ponieważ 2³ = 8), a log₂(4) = 2 (ponieważ 2² = 4). Suma: 3 + 2 = 5. Można też użyć własności log₂(8·4) = log₂(32) = 5.',
+                source: 'Źródło: Karta wybranych wzorów matematycznych CKE'
+            },
+            {
+                cat: 'angielski',
+                catLabel: 'Język angielski',
+                difficulty: 'Poziom podstawowy CKE (B1/B1+)',
+                text: 'Wybierz poprawną formę w zdaniu: „By the time we arrived at the station, the train ______.”',
+                options: ['left', 'has left', 'had already left', 'was leaving'],
+                correct: 2,
+                explanation: 'Używamy czasu Past Perfect („had already left”), aby podkreślić czynność, która wydarzyła się przed inną czynnością w przeszłości („we arrived”).',
+                source: 'Źródło: Standardy egzaminacyjne CKE (język angielski)'
+            },
+            {
+                cat: 'nauka',
+                catLabel: 'Nauka i Egzamin',
+                difficulty: 'Wiedza ogólna CKE',
+                text: 'Ile procent punktów na pisemnej maturze z języka polskiego, matematyki lub języka obcego (poziom podstawowy) trzeba uzyskać, aby zdać egzamin?',
+                options: ['25%', '30%', '40%', '50%'],
+                correct: 1,
+                explanation: 'Aby zdać obowiązkowy egzamin maturalny z języka polskiego, matematyki oraz języka obcego nowożytnego, należy uzyskać co najmniej 30% punktów możliwych do zdobycia.',
+                source: 'Źródło: Informator CKE'
+            },
+            {
+                cat: 'matematyka',
+                catLabel: 'Matematyka',
+                difficulty: 'Poziom podstawowy CKE',
+                text: 'W ciągu arytmetycznym a₁ = 3 oraz różnica r = 4. Ile wynosi piąty wyraz tego ciągu (a₅)?',
+                options: ['15', '17', '19', '23'],
+                correct: 2,
+                explanation: 'Wzór na n-ty wyraz ciągu arytmetycznego: aₙ = a₁ + (n - 1)·r. Zatem a₅ = 3 + 4·4 = 3 + 16 = 19.',
+                source: 'Źródło: Karta wybranych wzorów matematycznych CKE'
+            },
+            {
+                cat: 'polski',
+                catLabel: 'Język polski',
+                difficulty: 'Poziom podstawowy CKE',
+                text: 'Która epoka literacka charakteryzuje się hasłami „praca u podstaw” oraz „praca organiczna”?',
+                options: ['Romantyzm', 'Pozytywizm', 'Młoda Polska', 'Dwudziestolecie międzywojenne'],
+                correct: 1,
+                explanation: 'Pozytywizm (druga połowa XIX wieku) po klęsce powstania styczniowego promował rozwój gospodarczy, edukację najniższych warstw („praca u podstaw”) i współdziałanie społeczeństwa („praca organiczna”).',
+                source: 'Źródło: Podstawa programowa z języka polskiego'
+            },
+            {
+                cat: 'angielski',
+                catLabel: 'Język angielski',
+                difficulty: 'Poziom podstawowy CKE',
+                text: 'Co oznacza angielski idiom „to break a leg”?',
+                options: ['Złamać sobie nogę', 'Życzyć komuś powodzenia', 'Zrezygnować z czegoś', 'Zrobić coś bardzo szybko'],
+                correct: 1,
+                explanation: 'Idiom „break a leg” pochodzi ze środowiska teatralnego i oznacza życzenie powodzenia (odpowiednik polskiego „połamania nóg”).',
+                source: 'Źródło: Materiały edukacyjne Cambridge / CKE'
+            },
+            {
+                cat: 'nauka',
+                catLabel: 'Nauka i Egzamin',
+                difficulty: 'Ciekawostka naukowa',
+                text: 'Jaka technika uczenia się polega na naprzemiennym uczeniu się przez 25 minut i robieniu 5-minutowej przerwy?',
+                options: ['Technika Feynmana', 'Metoda Pomodoro', 'Pałac Pamięci', 'Mapowanie myśli'],
+                correct: 1,
+                explanation: 'Metoda Pomodoro (stworzona przez Francesco Cirillo) pomaga utrzymać wysokie skupienie i zapobiega przemęczeniu podczas przygotowań do egzaminów.',
+                source: 'Źródło: Psychologia poznawcza / ZPE'
+            }
+        ];
+
+        const officialResources = [
+            {
+                title: 'Centralna Komisja Egzaminacyjna (CKE)',
+                category: 'Oficjalne wytyczne',
+                desc: 'Arkusze maturalne, klucze odpowiedzi, informatory i oficjalne komunikaty dyrektora CKE.',
+                url: 'https://cke.gov.pl',
+                icon: 'fa-landmark',
+                color: 'from-indigo-500 to-blue-600'
+            },
+            {
+                title: 'Zintegrowana Platforma Edukacyjna (ZPE)',
+                category: 'MEN / Darmowe lekcje',
+                desc: 'Oficjalna platforma Ministerstwa Edukacji Narodowej z e-podręcznikami i ćwiczeniami.',
+                url: 'https://zpe.gov.pl',
+                icon: 'fa-laptop-code',
+                color: 'from-emerald-500 to-teal-600'
+            },
+            {
+                title: 'Wolne Lektury',
+                category: 'Fundacja Nowoczesna Polska',
+                desc: 'Tysiące darmowych, legalnych lektur szkolnych w PDF, EPUB i jako audiobooki.',
+                url: 'https://wolnelektury.pl',
+                icon: 'fa-book',
+                color: 'from-amber-500 to-orange-600'
+            },
+            {
+                title: 'Khan Academy (Matematyka i Nauki)',
+                category: 'Fundacja edukacyjna',
+                desc: 'Darmowe wykłady wideo i interaktywne zadania z matematyki, fizyki, chemii i biologii.',
+                url: 'https://pl.khanacademy.org',
+                icon: 'fa-square-root-variable',
+                color: 'from-sky-500 to-cyan-600'
+            },
+            {
+                title: 'Copernicus Center Press / Wykłady',
+                category: 'Instytucja naukowa',
+                desc: 'Popularyzacja nauki, wykłady z fizyki, filozofii, matematyki i nauk przyrodniczych.',
+                url: 'https://www.copernicuscenter.edu.pl',
+                icon: 'fa-atom',
+                color: 'from-purple-500 to-pink-600'
+            },
+            {
+                title: 'British Council – LearnEnglish',
+                category: 'Instytucja językowa',
+                desc: 'Sprawdzone darmowe materiały do nauki języka angielskiego (gramatyka, słuchanie, słownictwo).',
+                url: 'https://learnenglish.britishcouncil.org',
+                icon: 'fa-language',
+                color: 'from-rose-500 to-red-600'
+            }
+        ];
+
+        const communityGroups = [
+            {
+                name: 'Matura 2026 / 2027 – Wspólna Nauka',
+                type: 'matura',
+                platform: 'Wyszukiwarka Facebook',
+                desc: 'Grupy maturzystów do wymiany notatek, arkuszy i wzajemnej motywacji przed egzaminem.',
+                url: 'https://www.facebook.com/search/groups/?q=matura%202026'
+            },
+            {
+                name: 'Reddit r/Polska – Dyskusje i Pomoc',
+                type: 'nauka',
+                platform: 'Forum dyskusyjne',
+                desc: 'Społeczność internetowa, w której można pytać o kierunki studiów, porady edukacyjne i ciekawostki.',
+                url: 'https://www.reddit.com/r/Polska/'
+            },
+            {
+                name: 'Matematyka – Forum Naukowe',
+                type: 'nauka',
+                platform: 'Matematyka.pl',
+                desc: 'Największe polskie forum poświęcone rozwiązywaniu zadań matematycznych na każdym poziomie.',
+                url: 'https://www.matematyka.pl'
+            },
+            {
+                name: 'Discord – Serwery Edukacyjne (Polska)',
+                type: 'matura',
+                platform: 'Disboard',
+                desc: 'Katalog serwerów Discord do wspólnego uczenia się (Study Together, kanały przedmiotowe).',
+                url: 'https://disboard.org/pl/servers/tag/matura'
+            },
+            {
+                name: 'Language Exchange & Tandem',
+                type: 'jezyki',
+                platform: 'Społeczność językowa',
+                desc: 'Rozmowy z native speakerami i ćwiczenie języka angielskiego, niemieckiego, hiszpańskiego i innych.',
+                url: 'https://www.tandem.net'
+            }
+        ];
+
+        const triviaList = [
+            {
+                tag: 'Ciekawostka językowa',
+                title: 'Najdłuższe słowo w języku angielskim',
+                text: 'Słowo „pneumonoultramicroscopicsilicovolcanoconiosis” ma 45 liter i oznacza chorobę płuc wywołaną wdychaniem pyłu wulkanicznego.'
+            },
+            {
+                tag: 'Ciekawostka maturalna',
+                title: 'Zawsze bierz ze sobą kartę wzorów!',
+                text: 'Na maturze z matematyki otrzymasz oficjalne „Wybrane wzory matematyczne” CKE. Warto z nich korzystać już podczas ćwiczeń w domu, aby wiedzieć, gdzie szybko znaleźć potrzebny wzór.'
+            },
+            {
+                tag: 'Ciekawostka naukowa',
+                title: 'Sen utrwala pamięć długotrwałą',
+                text: 'Badania neurobiologiczne pokazują, że zarywanie nocy przed egzaminem drastycznie obniża pamięć roboczą. Podczas snu mózg konsoliduje to, czego nauczyłeś się w ciągu dnia.'
+            },
+            {
+                tag: 'Ciekawostka polonistyczna',
+                title: 'Skąd pochodzi słowo „matura”?',
+                text: 'Pochodzi od łacińskiego przymiotnika „maturus”, co oznacza „dojrzały”. Stąd tradycyjna nazwa: egzamin dojrzałości.'
+            },
+            {
+                tag: 'Ciekawostka matematyczna',
+                title: 'Liczba 0 i jej późne odkrycie',
+                text: 'Choć dziś wydaje się oczywista, liczba zero jako pełnoprawna cyfra i wartość została spopularyzowana w matematyce dopiero w starożytnych Indiach (ok. V w. n.e.).'
+            },
+            {
+                tag: 'Ciekawostka egzaminacyjna',
+                title: 'Kontekst w wypracowaniu',
+                text: 'W wypracowaniu maturalnym z języka polskiego możesz odwołać się nie tylko do innych lektur, ale także do historii, filozofii, malarstwa, a nawet współczesnych zjawisk kultury.'
+            }
+        ];
+
+        /* =========================================================
+           2. AUDIO ENGINE (TONE.JS) - NO EXTERNAL SOUND URLS
+           ========================================================= */
+        let sfxEnabled = true;
+        let musicEnabled = false;
+        let synth = null;
+        let musicLoop = null;
+        let bgSynth = null;
+
+        async function ensureAudioStarted() {
+            if (Tone.context.state !== 'running') {
+                await Tone.start();
+            }
+            if (!synth) {
+                synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                synth.volume.value = -10;
+            }
+            if (!bgSynth) {
+                bgSynth = new Tone.Synth({
+                    oscillator: { type: 'sine' },
+                    envelope: { attack: 0.4, decay: 0.2, sustain: 0.4, release: 1.5 }
+                }).toDestination();
+                bgSynth.volume.value = -22;
+            }
+        }
+
+        async function playSfx(type) {
+            if (!sfxEnabled) return;
+            try {
+                await ensureAudioStarted();
+                if (type === 'correct') {
+                    synth.triggerAttackRelease(['C5', 'E5', 'G5'], '8n');
+                } else if (type === 'wrong') {
+                    synth.triggerAttackRelease(['A3', 'G#3'], '4n');
+                } else if (type === 'click') {
+                    synth.triggerAttackRelease('C6', '32n');
+                }
+            } catch (e) {
+                // Ignore audio errors if blocked
+            }
+        }
+
+        async function toggleMusic() {
+            const icon = document.getElementById('musicIcon');
+            const label = document.getElementById('musicLabel');
+            try {
+                await ensureAudioStarted();
+                musicEnabled = !musicEnabled;
+                if (musicEnabled) {
+                    const notes = ['C4', 'E4', 'G4', 'A4', 'F4', 'A4', 'G4', 'E4'];
+                    let idx = 0;
+                    if (musicLoop) musicLoop.dispose();
+                    musicLoop = new Tone.Loop((time) => {
+                        bgSynth.triggerAttackRelease(notes[idx % notes.length], '2n', time);
+                        idx++;
+                    }, '2n').start(0);
+                    Tone.Transport.bpm.value = 78;
+                    Tone.Transport.start();
+                    icon.className = 'fa-solid fa-music text-indigo-500 animate-pulse';
+                    if (label) label.textContent = 'Muzyka: ON';
+                } else {
+                    Tone.Transport.stop();
+                    icon.className = 'fa-solid fa-music text-slate-400';
+                    if (label) label.textContent = 'Muzyka: OFF';
+                }
+            } catch (e) {
+                console.warn('Audio error:', e);
+            }
+        }
+
+        function toggleSfx() {
+            sfxEnabled = !sfxEnabled;
+            const icon = document.getElementById('sfxIcon');
+            const label = document.getElementById('sfxLabel');
+            if (sfxEnabled) {
+                icon.className = 'fa-solid fa-volume-high text-emerald-500';
+                if (label) label.textContent = 'SFX: ON';
+                playSfx('click');
+            } else {
+                icon.className = 'fa-solid fa-volume-xmark text-slate-400';
+                if (label) label.textContent = 'SFX: OFF';
+            }
+        }
+
+        /* =========================================================
+           3. THEME (DARK / LIGHT MODE)
+           ========================================================= */
+        function toggleTheme() {
+            const html = document.documentElement;
+            const icon = document.getElementById('themeIcon');
+            playSfx('click');
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                icon.className = 'fa-solid fa-moon';
+            } else {
+                html.classList.add('dark');
+                icon.className = 'fa-solid fa-sun';
+            }
+        }
+
+        /* =========================================================
+           4. GAME LOGIC
+           ========================================================= */
+        let state = {
+            xp: 0,
+            level: 1,
+            streak: 0,
+            lives: 3,
+            selectedCat: 'all',
+            currentQuestion: null,
+            answered: false
+        };
+
+        function updateStatsUI() {
+            document.getElementById('statXp').textContent = state.xp;
+            document.getElementById('statLevel').textContent = state.level;
+            document.getElementById('statStreak').textContent = state.streak;
+            document.getElementById('statLives').textContent = state.lives > 0 ? '❤️'.repeat(state.lives) : '💀';
+            const xpInLevel = state.xp % 100;
+            document.getElementById('xpProgressBar').style.width = `${xpInLevel}%`;
+        }
+
+        function loadNextQuestion() {
+            state.answered = false;
+            document.getElementById('feedbackBox').classList.add('hidden');
+            document.getElementById('nextQuestionBtn').classList.add('hidden');
+
+            const pool = state.selectedCat === 'all'
+                ? questionsDB
+                : questionsDB.filter(q => q.cat === state.selectedCat);
+
+            const q = pool[Math.floor(Math.random() * pool.length)];
+            state.currentQuestion = q;
+
+            document.getElementById('qCategory').textContent = q.catLabel;
+            document.getElementById('qDifficulty').textContent = q.difficulty;
+            document.getElementById('qText').textContent = q.text;
+
+            const optionsEl = document.getElementById('qOptions');
+            optionsEl.innerHTML = '';
+
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'game-btn text-left p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:border-indigo-500 dark:hover:border-indigo-400 font-semibold text-sm sm:text-base transition flex items-center gap-3';
+                btn.innerHTML = `<span class="w-8 h-8 rounded-lg bg-slate-200 dark:bg-slate-700 flex items-center justify-center font-bold text-xs shrink-0">${String.fromCharCode(65 + index)}</span><span>${opt}</span>`;
+                btn.addEventListener('click', () => handleAnswer(index, btn));
+                optionsEl.appendChild(btn);
+            });
+        }
+
+        function handleAnswer(selectedIndex, clickedBtn) {
+            if (state.answered) return;
+            state.answered = true;
+
+            const q = state.currentQuestion;
+            const optionBtns = document.querySelectorAll('#qOptions button');
+            const feedbackBox = document.getElementById('feedbackBox');
+            const feedbackIcon = document.getElementById('feedbackIcon');
+            const feedbackTitle = document.getElementById('feedbackTitle');
+            const feedbackText = document.getElementById('feedbackText');
+            const feedbackSource = document.getElementById('feedbackSource');
+
+            optionBtns.forEach((btn, idx) => {
+                btn.disabled = true;
+                if (idx === q.correct) {
+                    btn.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-900/30', 'text-emerald-800', 'dark:text-emerald-200');
+                }
+            });
+
+            if (selectedIndex === q.correct) {
+                playSfx('correct');
+                state.streak++;
+                const gain = 25 + Math.min(state.streak * 5, 25);
+                state.xp += gain;
+                state.level = Math.floor(state.xp / 100) + 1;
+
+                feedbackBox.className = 'rounded-2xl p-4 sm:p-5 border mb-4 bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200';
+                feedbackIcon.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-500"></i>';
+                feedbackTitle.textContent = `Świetna robota! +${gain} XP`;
+            } else {
+                playSfx('wrong');
+                state.streak = 0;
+                state.lives = Math.max(0, state.lives - 1);
+                clickedBtn.classList.add('border-rose-500', 'bg-rose-50', 'dark:bg-rose-900/30', 'text-rose-800', 'dark:text-rose-200');
+
+                feedbackBox.className = 'rounded-2xl p-4 sm:p-5 border mb-4 bg-rose-50 dark:bg-rose-900/20 border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-200';
+                feedbackIcon.innerHTML = '<i class="fa-solid fa-circle-xmark text-rose-500"></i>';
+                feedbackTitle.textContent = state.lives === 0 ? 'Koniec serc! Kliknij „Nowa gra”, aby spróbować ponownie.' : 'Nie tym razem! Sprawdź wyjaśnienie:';
+            }
+
+            feedbackText.textContent = q.explanation;
+            feedbackSource.textContent = q.source;
+            feedbackBox.classList.remove('hidden');
+            updateStatsUI();
+
+            if (state.lives > 0) {
+                document.getElementById('nextQuestionBtn').classList.remove('hidden');
+            }
+        }
+
+        function resetGame() {
+            playSfx('click');
+            state.xp = 0;
+            state.level = 1;
+            state.streak = 0;
+            state.lives = 3;
+            updateStatsUI();
+            loadNextQuestion();
+        }
+
+        /* =========================================================
+           5. RENDER STATIC TABS (RESOURCES, COMMUNITY, TRIVIA)
+           ========================================================= */
+        function renderResources() {
+            const grid = document.getElementById('resourcesGrid');
+            grid.innerHTML = officialResources.map(r => `
+                <a href="${r.url}" target="_blank" rel="noopener noreferrer"
+                    class="game-btn group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm hover:border-indigo-500 flex flex-col justify-between">
+                    <div>
+                        <div class="w-12 h-12 rounded-xl bg-gradient-to-br ${r.color} text-white flex items-center justify-center text-xl mb-4 shadow-md">
+                            <i class="fa-solid ${r.icon}"></i>
+                        </div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">${r.category}</span>
+                        <h3 class="text-lg font-extrabold mt-1 mb-2 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">${r.title}</h3>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">${r.desc}</p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
+                        Przejdź do źródła <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                    </div>
+                </a>
+            `).join('');
+        }
+
+        function renderCommunity(filterText = '', typeFilter = 'all') {
+            const grid = document.getElementById('communityGrid');
+            const filtered = communityGroups.filter(g => {
+                const matchType = typeFilter === 'all' || g.type === typeFilter;
+                const matchText = (g.name + ' ' + g.desc + ' ' + g.platform).toLowerCase().includes(filterText.toLowerCase());
+                return matchType && matchText;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-8 text-slate-500">Brak wyników dla podanego filtra.</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(g => `
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-3">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300">${g.platform}</span>
+                            <span class="text-xs font-semibold text-slate-400 uppercase">${g.type}</span>
+                        </div>
+                        <h3 class="text-lg font-extrabold mb-1">${g.name}</h3>
+                        <p class="text-sm text-slate-600 dark:text-slate-400">${g.desc}</p>
+                    </div>
+                    <a href="${g.url}" target="_blank" rel="noopener noreferrer"
+                        class="game-btn inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white font-bold text-sm transition">
+                        Otwórz społeczność <i class="fa-solid fa-external-link-alt text-xs"></i>
+                    </a>
+                </div>
+            `).join('');
+        }
+
+        function renderTrivia() {
+            const grid = document.getElementById('triviaGrid');
+            grid.innerHTML = triviaList.map(t => `
+                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+                    <span class="inline-block px-2.5 py-1 rounded-full text-[11px] font-bold uppercase bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 mb-3">${t.tag}</span>
+                    <h3 class="text-lg font-extrabold mb-2">${t.title}</h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">${t.text}</p>
+                </div>
+            `).join('');
+        }
+
+        /* =========================================================
+           6. INITIALIZATION & EVENTS
+           ========================================================= */
+        window.onload = function () {
+            // Audio & Theme buttons
+            document.getElementById('toggleMusicBtn').addEventListener('click', toggleMusic);
+            document.getElementById('toggleSfxBtn').addEventListener('click', toggleSfx);
+            document.getElementById('toggleThemeBtn').addEventListener('click', toggleTheme);
+
+            // Tabs
+            const tabBtns = document.querySelectorAll('.tab-btn');
+            const tabContents = document.querySelectorAll('.tab-content');
+            tabBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    playSfx('click');
+                    const target = btn.dataset.tab;
+                    tabBtns.forEach(b => {
+                        b.classList.remove('bg-indigo-600', 'text-white', 'shadow-md');
+                        b.classList.add('text-slate-700', 'dark:text-slate-300');
+                    });
+                    btn.classList.add('bg-indigo-600', 'text-white', 'shadow-md');
+                    btn.classList.remove('text-slate-700', 'dark:text-slate-300');
+
+                    tabContents.forEach(c => c.classList.add('hidden'));
+                    document.getElementById(`tab-${target}`).classList.remove('hidden');
+                });
+            });
+
+            // Category filters
+            const catBtns = document.querySelectorAll('.cat-btn');
+            catBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    playSfx('click');
+                    state.selectedCat = btn.dataset.cat;
+                    catBtns.forEach(b => {
+                        b.className = 'cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/40';
+                    });
+                    btn.className = 'cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow';
+                    loadNextQuestion();
+                });
+            });
+
+            // Game actions
+            document.getElementById('nextQuestionBtn').addEventListener('click', () => {
+                playSfx('click');
+                loadNextQuestion();
+            });
+            document.getElementById('restartBtn').addEventListener('click', resetGame);
+
+            // Community search
+            document.getElementById('communitySearch').addEventListener('input', (e) => {
+                renderCommunity(e.target.value, document.getElementById('communityType').value);
+            });
+            document.getElementById('communityType').addEventListener('change', (e) => {
+                renderCommunity(document.getElementById('communitySearch').value, e.target.value);
+            });
+
+            // Render content & start game
+            renderResources();
+            renderCommunity();
+            renderTrivia();
+            updateStatsUI();
+            loadNextQuestion();
+        };
+    </script>
+</body>
+</html>
